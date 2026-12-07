@@ -719,7 +719,7 @@ function saveState() {
   const q = new URLSearchParams();
   q.set("tab", S.tab);
   if (S.range) { q.set("from", Math.round(S.range.from)); q.set("to", Math.round(S.range.to)); } else q.set("h", S.hours);
-  history.replaceState(null, "", "#" + q.toString());
+  try { history.replaceState(null, "", "#" + q.toString()); } catch (e) { /* abaikan */ }
 }
 function readState() {
   const q = new URLSearchParams(location.hash.slice(1));

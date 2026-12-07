@@ -196,3 +196,4 @@ td.st-acc { color: #69f0ae; } td.st-dis { color: #ff8a80; } td.st-new { color: #
 .modal-box { border-top: 3px solid #7c4dff; }
 .tag.fresh { background: #006064; } .tag.cl { background: #303f9f; color: #e8eaff; }
 footer { color: #8088a0; }
+tr.total td { font-weight: 700; border-top: 2px solid #7c4dff; background: rgba(124,77,255,.10); }

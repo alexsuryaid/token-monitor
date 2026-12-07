@@ -380,7 +380,18 @@ async function renderOverview(view) {
       <td><span class="badge ${r.signal.c}">${r.signal.t} ${r.ev.length >= 3 ? `(${r.score > 0 ? "+" : ""}${r.score})` : ""}</span></td>
       <td>${hi ? `<span class="down">${hi} tinggi</span> ` : ""}${md ? `${md} sedang` : hi ? "" : "–"}</td><td>${cov == null ? "–" : pct(Math.min(100, cov), 0)}</td></tr>`;
   }
+  const ok = rows.filter(x => x.r);
+  const T = ok.reduce((a, { r }) => { a.bu += r.bu; a.su += r.su; a.vol += r.vol; a.nb += r.nb; a.ns += r.ns; return a; }, { bu: 0, su: 0, vol: 0, nb: 0, ns: 0 });
+  const tNet = T.bu - T.su;
+  h += `<tr class="total"><td>Total ${ok.length} token</td><td></td><td></td><td>${usd(ok.reduce((a, x) => a + (x.r.s1.mc || 0), 0))}</td><td>${usd(ok.reduce((a, x) => a + (x.r.s1.liq || 0), 0))}</td><td>${usd(T.vol)}</td><td>${nf(T.nb, 0)} / ${nf(T.ns, 0)}</td><td class="${cls(tNet)}">${usd(tNet, true)}</td><td colspan="6"></td></tr>`;
   h += `</table></div></section>`;
+  h = h.replace('<section class="card"><h2>Ringkasan semua token</h2>', `<div class="kpis">
+    ${kpi("Total net flow (sampel)", usd(tNet, true), `beli ${usd(T.bu)} · jual ${usd(T.su)}`, tNet)}
+    ${kpi("Total beli (sampel)", usd(T.bu), "semua token")}
+    ${kpi("Total jual (sampel)", usd(T.su), "semua token")}
+    ${kpi("Total volume (DexScreener)", usd(T.vol), `${nf(T.nb, 0)} buy / ${nf(T.ns, 0)} sell`)}
+    ${kpi("Token naik / turun", `${ok.filter(x => x.r.s1.p > x.r.s0.p).length} / ${ok.filter(x => x.r.s1.p < x.r.s0.p).length}`, "harga di periode ini")}
+  </div><section class="card"><h2>Ringkasan semua token</h2>`);
   h += `<section class="card"><h2>Alert semua token</h2><p class="sub">Diurutkan dari yang paling penting.</p>${alertList(allAlerts, true)}</section>`;
   h += `<section class="card"><h2>Perubahan harga (indeks, awal periode = 100)</h2><p class="sub">Supaya token dengan harga berbeda bisa dibandingkan dalam satu grafik.</p><div class="chart"><canvas id="ovPrice"></canvas></div><div class="legend" id="ovLegend"></div></section>`;
   view.innerHTML = h;

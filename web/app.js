@@ -1,9 +1,9 @@
 /* Token Monitor: semua angka periode dihitung di browser dari data per jam. */
 "use strict";
 
-const COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+const COLORS = ["#4dabff", "#ff8a3d", "#1de9b6", "#ffd54f", "#ff5fa2", "#69f0ae", "#b388ff", "#ff6e6e"];
 const GRAY = "#5b6270";
-const BUY = "#1fbf5b", SELL = "#eb6263";
+const BUY = "#00e676", SELL = "#ff5252";
 const TZ = "Asia/Jakarta";
 
 const S = {
@@ -327,7 +327,7 @@ function renderTabs() {
   let h = `<button data-tab="overview" class="${S.tab === "overview" ? "on" : ""}">Overview</button>`;
   for (const t of S.index.tokens) {
     const img = t.image ? `<img src="${esc(t.image)}" alt="">` : "";
-    h += `<button data-tab="${t.mint}" class="${S.tab === t.mint ? "on" : ""}">${img}${esc(t.symbol || t.label || short(t.mint))}${t.pending ? ' <span class="pill">menunggu</span>' : ""}</button>`;
+    h += `<button data-tab="${t.mint}" class="${S.tab === t.mint ? "on" : ""}">${img || `<span class="dot" style="background:${COLORS[S.index.tokens.indexOf(t) % 8]}"></span>`}${esc(t.symbol || t.label || short(t.mint))}${t.pending ? ' <span class="pill">menunggu</span>' : ""}</button>`;
   }
   el.innerHTML = h;
 }

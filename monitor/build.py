@@ -297,6 +297,14 @@ def main():
         json.dump(index, f, separators=(",", ":"))
     for name in os.listdir(WEB):
         shutil.copy(os.path.join(WEB, name), os.path.join(SITE, name))
+    # cegah browser memakai CSS/JS lama setelah tampilan diperbarui
+    idx = os.path.join(SITE, "index.html")
+    with open(idx) as f:
+        html = f.read()
+    for asset in ("style.css", "app.js"):
+        html = html.replace(f'"{asset}"', f'"{asset}?v={now}"')
+    with open(idx, "w") as f:
+        f.write(html)
     print(f"site/ dibangun: {len(index['tokens'])} token")
 
 

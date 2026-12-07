@@ -5,23 +5,23 @@
 # ==========================================================
 tokens:
   - mint: DfkdLPWfGUbCmdPPPtir7ZzyW1pEfTPFbBdecL5hpump
-    label: DUNESDAY          # opsional, nama di tab
+    label: DUNESDAY-cL5h          # opsional, nama di tab
   - mint: BcWS3Mn3eVFXBQDx6ee6jDRKyEZMG7yzfSnHwTU8pump
-    label: DOOM          # opsional, nama di tab
+    label: DOOM-wTU8          # opsional, nama di tab
   - mint: 5Kjxg6X13axntM98AxJGjNQCB82YZWhSnvJVX78cpump
-    label: DOOM          # opsional, nama di tab
+    label: DOOM-X78c          # opsional, nama di tab
   - mint: zK42Ztz6TdFUgd1f7cULoJMduX2B91auZpFK7hvpump
-    label: DOOMSDAY          # opsional, nama di tab
+    label: DOOMSDAY-K7hv          # opsional, nama di tab
   - mint: AdgKxsUpJTq218bbzuSXdXVw5DvgLfM1Q8aNxC7Zpump
-    label: Dune3          # opsional, nama di tab
+    label: Dune3-xC7Z          # opsional, nama di tab
   - mint: 7FxGzQZjdxL87R9hTvtghmtn1vCUc79oVvKiV31azZrQ
-    label: NEVERDOOM          # opsional, nama di tab
+    label: NEVERDOOM-zZrQ          # opsional, nama di tab
   - mint: DYHLASz36ZcWs6M5kuDp1EGk6wzEjhe5SUmCP87zpump
-    label: Dunesday          # opsional, nama di tab
+    label: Dunesday-P87z          # opsional, nama di tab
   - mint: Gymbmn9wwMKe4NnmVceyyfpncp9arbwPfSdBsyY9pump
-    label: Doom          # opsional, nama di tab
+    label: Doom-syY9          # opsional, nama di tab
   - mint: CfNmk6r5zDChpbmYtqmv5aEcPptqaqh93kBpmbDrpump
-    label: Avengers          # opsional, nama di tab
+    label: Avengers-mbDr          # opsional, nama di tab
   # - mint: ALAMAT_TOKEN_KEDUA
   #   label: NAMA
   #   dev: ALAMAT_WALLET_DEV # opsional, kalau dev tidak terdeteksi otomatis

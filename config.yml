@@ -1,0 +1,29 @@
+# ==========================================================
+#  Token Monitor - daftar token yang dipantau (maks. 10)
+#  Edit file ini langsung di GitHub (ikon pensil), lalu Commit.
+#  Report ikut diperbarui otomatis dalam beberapa menit.
+# ==========================================================
+tokens:
+  - mint: DfkdLPWfGUbCmdPPPtir7ZzyW1pEfTPFbBdecL5hpump
+    label: DUNESDAY          # opsional, nama di tab
+  # - mint: ALAMAT_TOKEN_KEDUA
+  #   label: NAMA
+  #   dev: ALAMAT_WALLET_DEV # opsional, kalau dev tidak terdeteksi otomatis
+  # - mint: ALAMAT_TOKEN_KETIGA
+  #   enabled: false         # jeda tanpa menghapus
+
+settings:
+  # --- pengaman kredit Helius (paket gratis 1 juta kredit/bulan) ---
+  monthly_credit_limit: 1000000
+  credit_reserve_pct: 10       # sisakan 10% supaya tidak pernah habis
+  max_credits_per_run: 4000    # batas atas per jam
+  # --- ukuran transaksi (USD) ---
+  retail_max_usd: 500
+  whale_min_usd: 5000
+  fresh_min_usd: 100           # fresh wallet dihitung kalau beli >= ini
+  fresh_max_age_hours: 24
+  # --- data ---
+  backfill_hours: 6            # saat token baru ditambahkan, ambil transaksi N jam ke belakang
+  report_days: 7               # rentang data yang bisa dipilih di report
+  keep_days: 60                # data mentah disimpan selama ini (untuk PnL)
+  holder_count_every_hours: 6  # hitung jumlah holder (10 kredit per 1000 holder)

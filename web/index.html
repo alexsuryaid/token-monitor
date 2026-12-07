@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Monitor</title>
+<link rel="stylesheet" href="style.css">
+<script src="chart.umd.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Token Monitor</h1>
+    <div class="meta" id="meta">Memuat data…</div>
+  </div>
+  <div class="credits" id="credits"></div>
+</header>
+
+<div class="controls" id="controls">
+  <div class="seg" id="presets">
+    <button data-h="1">1 jam</button>
+    <button data-h="6">6 jam</button>
+    <button data-h="12">12 jam</button>
+    <button data-h="24" class="on">24 jam</button>
+    <button data-h="72">3 hari</button>
+    <button data-h="168">7 hari</button>
+  </div>
+  <label class="custom">Custom <input type="number" id="customH" min="1" max="720" placeholder="jam"> jam</label>
+  <label class="custom">Dari <input type="datetime-local" id="from"></label>
+  <label class="custom">Sampai <input type="datetime-local" id="to"></label>
+  <button id="applyRange" class="ghost">Terapkan</button>
+  <span class="period" id="periodLabel"></span>
+  <label class="auto"><input type="checkbox" id="autoRefresh" checked> Refresh otomatis</label>
+</div>
+
+<nav class="tabs" id="tabs"></nav>
+<main id="view"></main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <button class="close" id="modalClose" aria-label="Tutup">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<footer>
+  Data on-chain dari Helius RPC dan DexScreener, diambil otomatis tiap jam oleh GitHub Actions. Waktu dalam WIB.
+  Bukan saran investasi.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

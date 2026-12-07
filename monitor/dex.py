@@ -81,6 +81,6 @@ def summarize(mint, pairs):
         "pair_created": (main.get("pairCreatedAt") or 0) // 1000,
         "pairs": [{"addr": p.get("pairAddress"), "dex": p.get("dexId"),
                    "quote": (p.get("quoteToken") or {}).get("symbol"),
-                   "liq": (p.get("liquidity") or {}).get("usd") or 0} for p in pairs[:6]],
+                   "liq": (p.get("liquidity") or {}).get("usd") or 0} for p in pairs[:15]],
     }
     return s, quote_prices, info

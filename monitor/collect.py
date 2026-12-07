@@ -15,7 +15,7 @@ import traceback
 import yaml
 
 from . import dex, store
-from .parser import parse, normalize
+from .parser import parse, normalize, KNOWN_POOL_AUTHORITIES
 from .rpc import Rpc, CreditMeter, BudgetExceeded, RpcError
 from .solana import ata_address, is_on_curve, TOKEN_PROGRAM
 
@@ -38,7 +38,7 @@ DEFAULTS = {
     "sniper_seconds": 30,
     "creation_scan_pages": 15,
     "max_tracked_wallets": 150,
-    "rps": 8,
+    "rps": 5,
 }
 
 
@@ -126,7 +126,12 @@ class TokenJob:
             if not tx:
                 self.diag["tx_null"] += 1
                 continue
-            evs = parse(tx, self.mint, self.pool_owners, self.sol, self.quote_prices)
+            try:
+                evs = parse(tx, self.mint, self.pool_owners, self.sol, self.quote_prices)
+            except Exception as e:  # format transaksi tak terduga: lewati, catat
+                self.diag["tx_err"] += 1
+                self.diag["err_msg"] = f"parse: {e!r}"[:300]
+                continue
             if not evs:
                 self.diag["no_event"] += 1
                 if len(self.diag["no_event_sigs"]) < 5 and not (tx.get("meta") or {}).get("err"):
@@ -177,7 +182,7 @@ class TokenJob:
             owner = ((((info or {}).get("data") or {}).get("parsed") or {}).get("info") or {}).get("owner")
             if not owner or amt <= 0:
                 continue
-            bucket = lp if (owner in self.pool_owners or not is_on_curve(owner)) else top
+            bucket = lp if (owner in self.pool_owners or owner in KNOWN_POOL_AUTHORITIES) else top
             bucket[owner] = bucket.get(owner, 0) + amt
             top_accounts.setdefault(owner, a["address"])
         for w in top:

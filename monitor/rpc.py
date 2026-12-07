@@ -112,7 +112,7 @@ class Rpc:
                 continue
             if r.status_code == 429 or r.status_code >= 500:
                 self._note(method, f"HTTP {r.status_code}")
-                time.sleep(1.5 * (attempt + 1))
+                time.sleep(2.0 * (attempt + 1))
                 continue
             self.meter.charge(method, c)
             try:
@@ -144,7 +144,7 @@ class Rpc:
         return self.call("getSignaturesForAddress", [address, opts]) or []
 
     def transaction(self, sig):
-        return self.call("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0,
+        return self.call("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1,
                                                   "commitment": "confirmed"}])
 
     def multiple_accounts(self, addrs):

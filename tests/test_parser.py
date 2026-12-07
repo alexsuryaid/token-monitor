@@ -54,3 +54,20 @@ def test_normalize_raw_rpc_shape():
     n = normalize(raw)
     assert n["keys"] == {"0": ["A", 1], "1": ["B", 0]}
     assert n["qtb"] == [[1, "M", "A", "7", 0]] and n["pre"] == {"0": 1, "1": 2}
+
+
+def test_pda_trader_against_known_pool():
+    """Jual DOOM dari wallet PDA (bot/smart wallet) di PumpSwap, tx asli 42frK3Gk..."""
+    mint = "5Kjxg6X13axntM98AxJGjNQCB82YZWhSnvJVX78cpump"
+    W = "So11111111111111111111111111111111111111112"
+    pool, bot, other = ("FnQZftTbLr7YUCyfozG1jatS39MVn6eELXFD47ByRfQg", "8Bt49KxYp5f3PRrPc1fYkFLicmmYGix8uQtAf9itK2MC",
+                        "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn")
+    ptb = [[5, mint, other, "0", 6], [10, W, bot, "25286446", 9], [11, mint, bot, "154516525427", 6],
+           [21, W, pool, "369768938052", 9], [25, mint, pool, "65652004607890", 6]]
+    qtb = [[5, mint, other, "0", 6], [10, W, bot, "31798196", 9], [11, mint, bot, "0", 6],
+           [21, W, pool, "368902441242", 9], [25, mint, pool, "65806521133317", 6]]
+    tx = {"sig": "42frK3Gk", "slot": 1, "bt": 1, "err": None, "fee": 5000, "pre": {}, "post": {}, "ptb": ptb, "qtb": qtb,
+          "keys": {"0": ["66wniJpXzCF3DT4R9nuHWpdwNwLNUeTN1jLJLNkzCFJf", 1]}}
+    ev = parse(tx, mint, [pool], 100.0)
+    assert len(ev) == 1 and ev[0]["w"] == bot and ev[0]["side"] == -1
+    assert abs(ev[0]["sol"] - 0.8665) < 0.001

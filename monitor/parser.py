@@ -8,6 +8,13 @@ Prinsip:
 """
 from .solana import WSOL, STABLES, is_on_curve
 
+# authority/vault owner AMM yang umum (selain alamat pair dari DexScreener)
+KNOWN_POOL_AUTHORITIES = {
+    "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1",  # Raydium AMM v4
+    "GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL",  # Raydium CPMM
+    "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",   # Raydium LaunchLab
+}
+
 LAMPORTS = 1_000_000_000
 
 
@@ -91,8 +98,19 @@ def parse(tx, mint, pool_owners=(), sol_price=0.0, quote_prices=None):
     if not any(delta.values()):
         return []
 
+    known = pool_owners | KNOWN_POOL_AUTHORITIES
+    known_delta = sum(d for o, d in delta.items() if o in known)
+
     def is_pool(o):
-        return o in pool_owners or not is_on_curve(o)
+        if o in known:
+            return True
+        if is_on_curve(o):
+            return False
+        # PDA: kalau ada pool yang dikenal di tx ini, PDA yang arahnya berlawanan dengan pool
+        # adalah wallet pintar/bot (trader), bukan pool
+        if known_delta:
+            return (delta.get(o, 0) > 0) == (known_delta > 0)
+        return True
 
     key_idx = {v[0]: int(k) for k, v in tx["keys"].items()}
     payer = tx["keys"].get("0", [None])[0]

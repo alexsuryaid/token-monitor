@@ -54,7 +54,7 @@ def main():
     rpcmod.Rpc.call = fake_call
     rpcmod.Rpc.__init__ = lambda self, meter, url=None, rps=8, timeout=30: (
         setattr(self, "meter", meter), setattr(self, "is_helius", True), setattr(self, "errors", 0),
-        setattr(self, "url", "sim"))[0]
+        setattr(self, "url", "sim"), setattr(self, "error_samples", {}))[0]
 
     def fake_pairs(mints):
         out = {}

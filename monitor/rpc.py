@@ -93,6 +93,7 @@ class Rpc:
         self.timeout = timeout
         self.session = requests.Session()
         self.errors = 0
+        self.error_samples = {}
 
     def call(self, method, params, cost=None, hard=True):
         c = cost if cost is not None else COST.get(method, DEFAULT_COST)
@@ -110,6 +111,7 @@ class Rpc:
                 time.sleep(1.5 * (attempt + 1))
                 continue
             if r.status_code == 429 or r.status_code >= 500:
+                self._note(method, f"HTTP {r.status_code}")
                 time.sleep(1.5 * (attempt + 1))
                 continue
             self.meter.charge(method, c)
@@ -121,10 +123,16 @@ class Rpc:
             if "error" in j:
                 self.errors += 1
                 err = j["error"]
+                self._note(method, str(err)[:200])
                 raise RpcError(method, err)
             return j.get("result")
         self.errors += 1
         return None
+
+    def _note(self, method, msg):
+        e = self.error_samples.setdefault(method, {"n": 0, "msg": msg})
+        e["n"] += 1
+        e["msg"] = msg
 
     # --- helpers ---
     def signatures(self, address, limit=1000, before=None, until=None):

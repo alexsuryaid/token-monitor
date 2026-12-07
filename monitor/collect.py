@@ -85,6 +85,7 @@ class TokenJob:
         self.events = []
         self.fetched = set()
         self.cov = {"sigs": 0, "fetched": 0, "targeted": 0, "sampled": False}
+        self.diag = {"tx_err": 0, "tx_null": 0, "no_event": 0, "err_msg": None, "no_event_sigs": []}
         self.snapshot = None
         self.notes = []
 
@@ -117,12 +118,20 @@ class TokenJob:
                 raise
             except RpcError as e:
                 log("  tx error", sig[:10], e)
+                self.diag["tx_err"] += 1
+                self.diag["err_msg"] = str(e)[:300]
                 continue
             self.fetched.add(sig)
             n += 1
             if not tx:
+                self.diag["tx_null"] += 1
                 continue
-            for ev in parse(tx, self.mint, self.pool_owners, self.sol, self.quote_prices):
+            evs = parse(tx, self.mint, self.pool_owners, self.sol, self.quote_prices)
+            if not evs:
+                self.diag["no_event"] += 1
+                if len(self.diag["no_event_sigs"]) < 5 and not (tx.get("meta") or {}).get("err"):
+                    self.diag["no_event_sigs"].append(sig)
+            for ev in evs:
                 if ev["k"] == "s" and ev["usd"] is None:
                     ev["usd"] = ev["amt"] * self.price()
                     ev["sol"] = ev["usd"] / self.sol if self.sol else 0
@@ -518,7 +527,7 @@ def main():
         job = TokenJob(t, s, rpc, now, sol, mkt)
         try:
             job.run(share, wallets_db, enrich_n)
-            results.append((t["mint"], "ok", job.cov))
+            results.append((t["mint"], "ok", job.cov, job.diag))
             log(f"{(job.state.get('info') or {}).get('symbol') or t['mint'][:6]}: sig {job.cov['sigs']}, "
                 f"diambil {job.cov['fetched']}+{job.cov['targeted']}, event {len(job.events)}")
         except Exception as e:  # satu token gagal tidak menghentikan yang lain
@@ -527,7 +536,8 @@ def main():
     store.save_json(store.p("wallets.json"), wallets_db)
     meter.save({"tokens": len(tokens), "sec": int(time.time() - t_start), "sol": sol,
                 "rpc": "helius" if rpc.is_helius else "public"})
-    store.save_json(store.p("last_run.json"), {"t": now, "results": results, "rpc_errors": rpc.errors})
+    store.save_json(store.p("last_run.json"), {"t": now, "results": results, "rpc_errors": rpc.errors,
+                                               "rpc_error_samples": rpc.error_samples})
     log(f"selesai: kredit terpakai {meter.run_used}/{meter.run_budget}, bulan ini {meter.state['used']}")
     return 0
 

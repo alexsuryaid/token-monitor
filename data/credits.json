@@ -1,0 +1,1 @@
+{"month":"2026-12","used":68,"runs":[{"t":1796640976,"used":68,"budget":1527,"methods":{"getAccountInfo":1,"getTokenSupply":1,"getTokenLargestAccounts":1,"getMultipleAccounts":2,"getTokenAccounts":10,"getSignaturesForAddress":23,"getTransaction":30},"tokens":1,"sec":16,"sol":62.21,"rpc":"helius"}],"monthly_limit":1000000,"reserve_pct":10.0}

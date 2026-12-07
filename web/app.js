@@ -396,10 +396,20 @@ async function renderOverview(view) {
   h += `<section class="card"><h2>Perubahan harga (indeks, awal periode = 100)</h2><p class="sub">Supaya token dengan harga berbeda bisa dibandingkan dalam satu grafik.</p><div class="chart"><canvas id="ovPrice"></canvas></div><div class="legend" id="ovLegend"></div></section>`;
   view.innerHTML = h;
   view.querySelectorAll("[data-go]").forEach(tr => tr.onclick = () => { S.tab = tr.dataset.go; render(); });
-  const ds = rows.filter(x => x.r).map((x, i) => {
+  // semua token di-grid waktu yang sama supaya tooltip menampilkan semua nilai di titik mana pun
+  const series = rows.filter(x => x.r).map(x => {
     const base = x.r.s0.p || (x.r.inSnaps[0] || {}).p;
-    const pts = [x.r.s0, ...x.r.inSnaps].filter(s => s.p && base).map(s => ({ x: s.t * 1000, y: s.p / base * 100 }));
-    return { label: x.d.info.label || x.d.info.symbol, data: pts, borderColor: COLORS[i % 8], backgroundColor: COLORS[i % 8] };
+    const pts = [x.r.s0, ...x.r.inSnaps.filter(s => s !== x.r.s0)].filter(s => s.p && base).map(s => [s.t, s.p / base * 100]);
+    return { label: x.d.info.label || x.d.info.symbol, pts };
+  });
+  const grid = [...new Set(series.flatMap(s => s.pts.map(p => p[0])))].sort((a, b) => a - b);
+  const ds = series.map((sr, i) => {
+    let j = 0, last = null;
+    const data = grid.map(t => {
+      while (j < sr.pts.length && sr.pts[j][0] <= t) last = sr.pts[j++][1];
+      return { x: t * 1000, y: last };
+    });
+    return { label: sr.label, data, borderColor: COLORS[i % 8], backgroundColor: COLORS[i % 8], borderDash: i >= 8 ? [6, 4] : undefined, spanGaps: true };
   });
   lineChart("ovPrice", ds, { yFmt: v => nf(v, 0), legend: "ovLegend", x: any ? [any.r.s0.t * 1000, any.r.t1 * 1000] : null });
 }
@@ -566,6 +576,7 @@ function baseOpts(yFmt) {
     plugins: {
       legend: { display: false },
       tooltip: { backgroundColor: "#0b0d10", borderColor: "#2a2f39", borderWidth: 1, titleColor: "#e9ebef", bodyColor: "#c9ced6",
+        filter: it => it.parsed.y != null, itemSort: (a, b) => b.parsed.y - a.parsed.y,
         callbacks: { title: items => items.length ? tfmt(items[0].parsed.x / 1000) + " WIB" : "", label: c => ` ${c.dataset.label}: ${yFmt(c.parsed.y)}` } },
     },
     scales: {
@@ -586,7 +597,7 @@ function lineChart(id, datasets, { yFmt = v => v, legend = null, stacked = false
   S.charts.push(ch);
   if (legend) {
     const lg = document.getElementById(legend);
-    lg.innerHTML = datasets.map((ds, i) => `<span data-i="${i}"><i style="background:${ds.borderColor}"></i>${esc(ds.label)}</span>`).join("");
+    lg.innerHTML = datasets.map((ds, i) => `<span data-i="${i}"><i style="${ds.borderDash ? `background:repeating-linear-gradient(90deg,${ds.borderColor} 0 4px,transparent 4px 6px)` : `background:${ds.borderColor}`}"></i>${esc(ds.label)}</span>`).join("");
     lg.querySelectorAll("span").forEach(sp => sp.onclick = () => {
       const i = +sp.dataset.i; const vis = ch.isDatasetVisible(i); ch.setDatasetVisibility(i, !vis); sp.classList.toggle("off", vis); ch.update();
     });

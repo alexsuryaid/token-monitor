@@ -225,6 +225,19 @@ def build_token(mint, settings, wallets_db, now):
             tx_rows.append([e["t"], W(e["from"]), W(e["to"]), round(e["amt"], 4)])
             tx_sigs.append(e["sig"])
 
+    # snapshot 24 jam terakhir disimpan lengkap (tiap ~10 menit), lebih lama dari itu cukup 1 per jam
+    recent_cut = now - 86400
+    thinned, seen_h = [], set()
+    for s in reversed(snaps):
+        if s["t"] >= recent_cut:
+            thinned.append(s)
+            continue
+        h = s["t"] // 3600
+        if h in seen_h:
+            continue
+        seen_h.add(h)
+        thinned.append(s)
+    snaps = list(reversed(thinned))
     snap_rows = []
     for s in snaps:
         snap_rows.append({

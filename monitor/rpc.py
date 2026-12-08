@@ -24,7 +24,7 @@ class BudgetExceeded(Exception):
 class CreditMeter:
     """Mencatat kredit terpakai per bulan dan membagi jatah per jam."""
 
-    def __init__(self, path, monthly_limit=1_000_000, reserve_pct=5, max_per_run=None):
+    def __init__(self, path, monthly_limit=1_000_000, reserve_pct=5, max_per_run=None, runs_per_hour=1):
         self.path = path
         self.monthly_limit = monthly_limit
         self.reserve_pct = reserve_pct
@@ -45,7 +45,8 @@ class CreditMeter:
         self.hours_left = max(1.0, (end - now).total_seconds() / 3600)
         usable = monthly_limit * (1 - reserve_pct / 100)
         self.remaining_month = max(0, usable - self.state["used"])
-        budget = self.remaining_month / self.hours_left
+        self.runs_left = self.hours_left * max(1, runs_per_hour)
+        budget = self.remaining_month / self.runs_left
         if max_per_run:
             budget = min(budget, max_per_run)
         self.run_budget = int(budget)

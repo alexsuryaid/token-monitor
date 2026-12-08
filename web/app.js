@@ -1,4 +1,4 @@
-/* Token Monitor: semua angka periode dihitung di browser dari data per jam. */
+/* Token Monitor: semua angka periode dihitung di browser dari snapshot berkala. */
 "use strict";
 
 const COLORS = ["#4dabff", "#ff8a3d", "#1de9b6", "#ffd54f", "#ff5fa2", "#69f0ae", "#b388ff", "#ff6e6e"];
@@ -89,8 +89,11 @@ function prepare(d) {
   d.clusterOf = {};
   (d.cl || []).forEach((c, i) => c.m.forEach(wi => d.clusterOf[wi] = i + 1));
   d.snaps.sort((a, b) => a.t - b.t);
-  let lastH = null;
+  let lastH = null, prevT = null;
   for (const s of d.snaps) {
+    // bobot volume: angka DexScreener adalah 1 jam terakhir, snapshot bisa tiap 10 menit
+    s.w = prevT == null ? 1 : Math.min(3600, s.t - prevT) / 3600;
+    prevT = s.t;
     if (s.h != null) lastH = s.h; else s.h = lastH;
     s.balMap = {};
     for (const [wi, a] of Object.entries(s.bal || {})) s.balMap[wi] = a;
@@ -127,9 +130,9 @@ function computePeriod(d) {
   const supply = s1.sup || s0.sup || 1;
   const inSnaps = d.snaps.filter(s => s.t > t0 && s.t <= t1 + 60);
   const r = { t0, t1, s0, s1, supply, inSnaps };
-  r.vol = inSnaps.reduce((a, s) => a + (s.v || 0), 0);
-  r.nb = inSnaps.reduce((a, s) => a + (s.nb || 0), 0);
-  r.ns = inSnaps.reduce((a, s) => a + (s.ns || 0), 0);
+  r.vol = inSnaps.reduce((a, s) => a + (s.v || 0) * s.w, 0);
+  r.nb = Math.round(inSnaps.reduce((a, s) => a + (s.nb || 0) * s.w, 0));
+  r.ns = Math.round(inSnaps.reduce((a, s) => a + (s.ns || 0) * s.w, 0));
   r.cov = inSnaps.reduce((a, s) => { const c = s.cov || {}; a.sigs += c.sigs || 0; a.f += (c.fetched || 0); a.sampled = a.sampled || c.sampled; return a; }, { sigs: 0, f: 0, sampled: false });
   // swap (sampel) di periode
   const ev = d.ev.filter(e => e[0] > t0 && e[0] <= t1 + 3600 && e[0] <= t1 + 59 * 60);
@@ -306,7 +309,7 @@ function renderHeader() {
   const lr = ix.last_run || {};
   const last = lr.t || ix.built;
   document.getElementById("meta").innerHTML =
-    `Update terakhir ${tfmt(last)} WIB (${ago(last)}) · ${ix.tokens.length} token · jadwal tiap jam (bisa telat beberapa menit)`;
+    `Update terakhir ${tfmt(last)} WIB (${ago(last)}) · ${ix.tokens.length} token · jadwal tiap 10 menit (bisa telat beberapa menit)`;
   const c = ix.credits || {};
   const lim = c.monthly_limit || ix.settings.monthly_credit_limit;
   const used = c.used || 0;
@@ -470,12 +473,12 @@ async function renderToken(view, mint) {
       <div class="part">Perubahan holder<b class="${cls(P.pHold)}">${spct(P.pHold * 100, 0)}</b></div>
     </div></div></section>`;
   h += `<section class="card"><h2>Alert</h2>${alertList(r.alerts)}</section>`;
-  h += `<div class="grid2"><section class="card"><h2>Harga</h2><p class="sub">Per jam, sesuai periode.</p><div class="chart"><canvas id="cPrice"></canvas></div></section>
-        <section class="card"><h2>Beli vs jual per jam (sampel)</h2><p class="sub">Batang atas = beli, bawah = jual, garis = net flow.</p><div class="chart"><canvas id="cFlow"></canvas></div><div class="legend"><span><i style="background:${BUY}"></i>Beli</span><span><i style="background:${SELL}"></i>Jual</span><span><i style="background:#e9ebef"></i>Net flow</span></div></section></div>`;
-  h += `<section class="card"><div class="head-row"><div><h2>Kepemilikan top 20 dari jam ke jam</h2><p class="sub">% supply tiap holder top 20 (posisi akhir periode). Klik nama di legenda untuk menyembunyikan, klik baris tabel untuk detail wallet.</p></div>
+  h += `<div class="grid2"><section class="card"><h2>Harga</h2><p class="sub">Tiap snapshot (±10 menit), sesuai periode.</p><div class="chart"><canvas id="cPrice"></canvas></div></section>
+        <section class="card"><h2>Beli vs jual (sampel)</h2><p class="sub">Batang atas = beli, bawah = jual, garis = net flow.</p><div class="chart"><canvas id="cFlow"></canvas></div><div class="legend"><span><i style="background:${BUY}"></i>Beli</span><span><i style="background:${SELL}"></i>Jual</span><span><i style="background:#e9ebef"></i>Net flow</span></div></section></div>`;
+  h += `<section class="card"><div class="head-row"><div><h2>Kepemilikan top 20 dari waktu ke waktu</h2><p class="sub">% supply tiap holder top 20 (posisi akhir periode). Klik nama di legenda untuk menyembunyikan, klik baris tabel untuk detail wallet.</p></div>
         <div class="seg toggle" id="holderMode"><button data-m="line" class="${S.holderMode === "line" ? "on" : ""}">Per holder</button><button data-m="stack" class="${S.holderMode === "stack" ? "on" : ""}">Stacked</button><button data-m="total" class="${S.holderMode === "total" ? "on" : ""}">Total top 10/20</button></div></div>
         <div class="chart tall"><canvas id="cHold"></canvas></div><div class="legend" id="holdLegend"></div></section>`;
-  h += `<section class="card"><h2>Top 20 holder</h2><p class="sub">Status = perubahan saldo antara awal & akhir periode (dari snapshot per jam, akurat). PnL memakai harga rata-rata dari transaksi yang tercatat sejak monitoring dimulai; ⚠ = riwayat beli belum lengkap.</p><div class="scroll">${holderTable(d, r)}</div>
+  h += `<section class="card"><h2>Top 20 holder</h2><p class="sub">Status = perubahan saldo antara awal & akhir periode (dari snapshot tiap 10 menit, akurat). PnL memakai harga rata-rata dari transaksi yang tercatat sejak monitoring dimulai; ⚠ = riwayat beli belum lengkap.</p><div class="scroll">${holderTable(d, r)}</div>
         ${r.exited.length ? `<p class="sub" style="margin-top:10px">Keluar dari top 20 di periode ini: ${r.exited.map(x => `<span class="mono">${short(d.W[x.wi])}</span> (${tok(x.a0)} → ${x.a1 == null ? "?" : tok(x.a1)})`).join(", ")}</p>` : ""}</section>`;
   h += `<div class="grid2"><section class="card"><h2>Top pembeli bersih</h2><p class="sub">Label: Baru, Tambah posisi, Jual sebagian, Keluar total.</p>${traderTable(d, r, 1)}</section>
         <section class="card"><h2>Top penjual bersih</h2><p class="sub">&nbsp;</p>${traderTable(d, r, -1)}</section></div>`;
@@ -483,7 +486,7 @@ async function renderToken(view, mint) {
         <section class="card"><h2>Dev, sniper & bundler</h2><p class="sub">${cr.status === "done" ? `Terdeteksi dari transaksi pembuatan token (${tfmt(cr.t)}). Sniper = beli ≤ 30 detik setelah launch, bundler = beli di blok yang sama.` : cr.status === "unreachable" ? "Transaksi pembuatan token terlalu jauh di belakang. Isi `dev:` di config.yml kalau tahu wallet dev." : "Sedang dicari (bertahap supaya hemat kredit)."}</p>${roleTable(d, r)}</section></div>`;
   h += `<div class="grid2"><section class="card"><h2>Cluster wallet</h2><p class="sub">Dikelompokkan dari sumber dana SOL yang sama, didanai holder lain, saling transfer token, menerima dari pengirim sama, atau dibelikan wallet lain. Funder yang mirip exchange (≥ 1000 transaksi) diabaikan.</p>${clusterTable(d, r)}</section>
         <section class="card"><h2>Fresh wallet</h2><p class="sub">Wallet berumur &lt; 24 jam saat beli, total beli ≥ ${usd(S.index.settings.fresh_min_usd)} di periode ini.</p>${freshTable(d, r)}</section></div>`;
-  h += `<section class="card"><h2>Kualitas data per jam</h2><p class="sub">Kalau transaksi per jam lebih banyak dari jatah kredit, transaksi diambil sebagian secara merata (sampling). Volume & jumlah buy/sell tetap lengkap dari DexScreener; saldo holder selalu akurat.</p><div class="chart" style="height:180px"><canvas id="cCov"></canvas></div>
+  h += `<section class="card"><h2>Kualitas data per snapshot</h2><p class="sub">Kalau transaksi baru lebih banyak dari jatah kredit, transaksi diambil sebagian secara merata (sampling). Volume & jumlah buy/sell tetap lengkap dari DexScreener; saldo holder selalu akurat.</p><div class="chart" style="height:180px"><canvas id="cCov"></canvas></div>
         ${r.inSnaps.filter(s => s.notes).map(s => `<p class="sub">${tfmt(s.t)}: ${esc(s.notes.join("; "))}</p>`).join("")}</section>`;
   view.innerHTML = h;
   view.querySelectorAll("[data-copy]").forEach(e => e.onclick = () => navigator.clipboard && navigator.clipboard.writeText(e.dataset.copy));
@@ -613,8 +616,9 @@ function drawTokenCharts(d, r) {
 
   // flow per jam dari sampel
   const bins = {};
+  const BIN = (r.t1 - r.t0) <= 6 * 3600 ? 600 : 3600;  // periode pendek: per 10 menit
   for (const e of r.ev) {
-    const hb = Math.floor((e[0] - 1) / 3600) * 3600 + 3600;
+    const hb = Math.floor((e[0] - 1) / BIN) * BIN + BIN;
     const b = bins[hb] || (bins[hb] = [0, 0]);
     if (e[2] === 1) b[0] += e[4]; else b[1] += e[4];
   }
@@ -695,7 +699,7 @@ async function openWallet(d, wi) {
     </div>
     ${cl ? `<p class="sub">Cluster #${d.clusterOf[k]}: ${cl.m.length} wallet (${esc(cl.why.join(", "))}).</p>` : ""}
     ${p.inc ? `<p class="sub">⚠ Saldo sekarang lebih besar dari token yang tercatat dibeli/diterima. Pembelian sebelum monitoring dimulai belum tercatat, jadi PnL hanya perkiraan.</p>` : ""}
-    <section class="card"><h2>Saldo (% supply) dari jam ke jam</h2><div class="chart" style="height:220px"><canvas id="cWal"></canvas></div></section>
+    <section class="card"><h2>Saldo (% supply) dari waktu ke waktu</h2><div class="chart" style="height:220px"><canvas id="cWal"></canvas></div></section>
     <section class="card"><h2>Transaksi tercatat</h2><div class="scroll" style="max-height:360px;overflow-y:auto"><table><tr><th class="l">Waktu</th><th class="l">Jenis</th><th>Token</th><th>USD</th><th>Harga</th><th>MC setara</th><th>Saldo setelah</th><th class="l">Tx</th></tr>`;
   const rows = [];
   for (const i of evIdx) { const e = d.ev[i]; rows.push([e[0], `<td class="l ${e[2] === 1 ? "up" : "down"}">${e[2] === 1 ? "Beli" : "Jual"}${e[6] >= 0 ? ` <span class="muted">(dibayari ${short(d.W[e[6]])})</span>` : ""}</td><td>${tok(e[3])}</td><td>${usd(e[4])}${e[7] ? "*" : ""}</td><td>${priceFmt(e[4] / e[3])}</td><td>${usd(e[4] / e[3] * sup)}</td><td>${tok(e[5])}</td>`, sigs.ev[i]]); }

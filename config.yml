@@ -32,7 +32,8 @@ settings:
   # --- pengaman kredit Helius (paket gratis 1 juta kredit/bulan) ---
   monthly_credit_limit: 1000000
   credit_reserve_pct: 10       # sisakan 10% supaya tidak pernah habis
-  max_credits_per_run: 4000    # batas atas per jam
+  runs_per_hour: 6             # harus sama dengan jadwal di .github/workflows/monitor.yml (tiap 10 menit = 6)
+  max_credits_per_run: 1000    # batas atas per jalan
   # --- ukuran transaksi (USD) ---
   retail_max_usd: 500
   whale_min_usd: 5000

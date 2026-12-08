@@ -1,4 +1,4 @@
-"""Pengumpul data per jam. Dijalankan oleh GitHub Actions: python -m monitor.collect
+"""Pengumpul data berkala (default tiap 10 menit). Dijalankan oleh GitHub Actions: python -m monitor.collect
 
 Urutan prioritas (supaya kredit Helius tidak jebol):
  1. Snapshot pasar (DexScreener, gratis) + top 20 holder + saldo wallet yang dilacak (murah, selalu jalan)
@@ -22,7 +22,8 @@ from .solana import ata_address, is_on_curve, TOKEN_PROGRAM
 DEFAULTS = {
     "monthly_credit_limit": 1_000_000,
     "credit_reserve_pct": 10,
-    "max_credits_per_run": 4000,
+    "max_credits_per_run": 1000,
+    "runs_per_hour": 6,
     "backfill_hours": 6,
     "max_sig_pages": 5,
     "holder_history_txs": 25,
@@ -509,7 +510,7 @@ def main():
     t_start = time.time()
     tokens, s = load_config(os.environ.get("TM_CONFIG", "config.yml"))
     meter = CreditMeter(store.p("credits.json"), int(s["monthly_credit_limit"]), float(s["credit_reserve_pct"]),
-                        int(s["max_credits_per_run"]))
+                        int(s["max_credits_per_run"]), int(s["runs_per_hour"]))
     rpc = Rpc(meter, rps=float(s["rps"]))
     if not rpc.is_helius:
         log("PERINGATAN: HELIUS_API_KEY tidak ada, memakai RPC publik (lambat & terbatas)")

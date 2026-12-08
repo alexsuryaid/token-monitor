@@ -1,6 +1,6 @@
 # Token Monitor (Solana)
 
-Report HTML yang memantau hingga 10 token Solana. Data diambil otomatis **setiap jam oleh GitHub Actions** (tanpa PC menyala), lalu report diterbitkan ke **GitHub Pages** sehingga bisa dibuka dari HP atau laptop mana pun.
+Report HTML yang memantau hingga 10 token Solana. Data diambil otomatis **setiap 10 menit oleh GitHub Actions** (tanpa PC menyala), lalu report diterbitkan ke **GitHub Pages** sehingga bisa dibuka dari HP atau laptop mana pun.
 
 Isi report:
 
@@ -64,14 +64,14 @@ Halaman me-refresh data sendiri tiap 5 menit kalau dibiarkan terbuka.
 ## Cara kerja
 
 ```
-GitHub Actions (tiap jam, menit ke-7 UTC)
+GitHub Actions (tiap 10 menit)
   ├─ DexScreener   → harga, MC, likuiditas, volume & jumlah buy/sell 1 jam (gratis)
   ├─ Helius RPC    → top 20 holder, saldo wallet yang dilacak, transaksi baru, umur & sumber dana wallet
   ├─ data/         → disimpan di repo (JSONL per hari/bulan) lalu di-commit
   └─ site/         → report HTML statis → GitHub Pages
 ```
 
-- **Snapshot per jam**: top 20 holder + saldo semua wallet yang dilacak (top 20 lama, dev, sniper, bundler). Inilah dasar grafik kepemilikan, jadi **saldo holder selalu akurat** walaupun transaksi di-sampling.
+- **Snapshot tiap 10 menit** (24 jam terakhir disimpan lengkap, lebih lama diringkas jadi 1 per jam di report): top 20 holder + saldo semua wallet yang dilacak (top 20 lama, dev, sniper, bundler). Inilah dasar grafik kepemilikan, jadi **saldo holder selalu akurat** walaupun transaksi di-sampling.
 - **Transaksi**: diprioritaskan transaksi dari top holder/dev/sniper yang saldonya berubah, lalu transaksi baru token. Kalau lebih banyak dari jatah kredit, diambil sebagian secara merata (sampling). Volume & jumlah buy/sell tetap lengkap dari DexScreener. Persentase cakupan ditampilkan di report.
 - **Data historis**: report hanya bisa menampilkan periode sejak monitoring berjalan. Saat token baru ditambahkan, transaksi `backfill_hours` jam terakhir ikut diambil, tapi snapshot holder per jam tidak bisa dibuat mundur.
 
@@ -79,16 +79,16 @@ GitHub Actions (tiap jam, menit ke-7 UTC)
 
 Paket gratis = 1 juta kredit/bulan (1 kredit per panggilan RPC standar, 10 kredit untuk hitung holder per 1000 akun).
 
-- Setiap jam, collector menghitung jatah = (sisa kredit bulan ini − cadangan 10%) ÷ sisa jam di bulan ini, dibatasi `max_credits_per_run`. Jatah dibagi rata ke semua token.
+- Setiap jalan, collector menghitung jatah = (sisa kredit bulan ini − cadangan 10%) ÷ sisa jumlah jalan di bulan ini (`runs_per_hour` × sisa jam), dibatasi `max_credits_per_run`. Jatah dibagi rata ke semua token.
 - Kalau jatah habis di tengah jalan, sisa transaksi dilewati dan dicatat; jam berikutnya lanjut normal. **Kredit tidak akan habis sebelum akhir bulan.**
 - Pemakaian bulan ini, pemakaian jalan terakhir, dan proyeksi sebulan tampil di pojok kanan atas report.
-- Gambaran kasar: 10 token × 24 jam × 30 hari dengan jatah ~1.250 kredit/jam ≈ 125 transaksi per token per jam. Token yang lebih ramai dari itu akan di-sampling.
+- Gambaran kasar: jatah ~1.250 kredit/jam dibagi 6 jalan ≈ 200 kredit per 10 menit. Snapshot holder memakan ~6 kredit per token per jalan, sisanya untuk transaksi. Total kredit per bulan sama saja dengan jadwal per jam; yang berubah hanya datanya lebih sering diperbarui. Token yang lebih ramai dari jatah akan di-sampling.
 
 Kalau `HELIUS_API_KEY` belum diisi, collector memakai RPC publik (lebih lambat, jatah dibatasi 400 panggilan/jam) supaya report tetap jalan.
 
 ## Hal yang perlu diketahui
 
-- **Jadwal GitHub bisa telat** beberapa menit (kadang lebih saat GitHub sibuk). Ini normal.
+- **Jadwal GitHub bisa telat** beberapa menit, dan untuk jadwal tiap 10 menit kadang ada jalan yang dilewati GitHub saat sibuk. Ini normal; jalan berikutnya mengambil semua transaksi yang tertinggal.
 - **Repo publik + report publik**: siapa pun yang tahu link bisa membuka report. Kalau ingin privat, pilihannya GitHub Pro (Pages untuk repo privat) atau VPS.
 - GitHub menonaktifkan jadwal di repo publik yang tidak ada aktivitas 60 hari. Karena bot commit data tiap jam, ini seharusnya tidak terjadi; kalau terjadi, buka tab Actions dan klik **Enable workflow**.
 - PnL memakai metode **harga rata-rata** dari transaksi yang tercatat sejak monitoring dimulai (`keep_days` hari). ⚠ berarti saldo wallet lebih besar dari yang tercatat dibeli, jadi PnL masih perkiraan. 📨 berarti wallet menerima token lewat transfer (modal = harga pasar saat diterima).
@@ -102,7 +102,8 @@ Kalau `HELIUS_API_KEY` belum diisi, collector memakai RPC publik (lebih lambat, 
 |---|---|---|
 | `monthly_credit_limit` | 1000000 | Kuota kredit Helius per bulan |
 | `credit_reserve_pct` | 10 | Cadangan yang tidak dipakai |
-| `max_credits_per_run` | 4000 | Batas atas kredit per jam |
+| `runs_per_hour` | 6 | Jumlah jalan per jam, harus cocok dengan cron di workflow |
+| `max_credits_per_run` | 1000 | Batas atas kredit per jalan |
 | `retail_max_usd` / `whale_min_usd` | 500 / 5000 | Batas ukuran transaksi |
 | `fresh_min_usd` / `fresh_max_age_hours` | 100 / 24 | Kriteria fresh wallet |
 | `backfill_hours` | 6 | Riwayat yang diambil saat token baru ditambahkan |

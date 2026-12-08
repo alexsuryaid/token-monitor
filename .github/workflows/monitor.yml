@@ -2,7 +2,7 @@ name: Token Monitor
 
 on:
   schedule:
-    - cron: "7 * * * *"   # tiap jam menit ke-7 (UTC). GitHub kadang telat beberapa menit.
+    - cron: "*/10 * * * *"   # tiap 10 menit. GitHub kadang telat beberapa menit, terutama saat sibuk.
   workflow_dispatch:       # tombol "Run workflow" untuk jalan manual
   push:
     branches: [main]

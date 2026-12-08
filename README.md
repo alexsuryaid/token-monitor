@@ -90,7 +90,7 @@ Kalau `HELIUS_API_KEY` belum diisi, collector memakai RPC publik (lebih lambat, 
 
 - **Jadwal GitHub bisa telat** beberapa menit, dan untuk jadwal tiap 10 menit kadang ada jalan yang dilewati GitHub saat sibuk. Ini normal; jalan berikutnya mengambil semua transaksi yang tertinggal.
 - **Repo publik + report publik**: siapa pun yang tahu link bisa membuka report. Kalau ingin privat, pilihannya GitHub Pro (Pages untuk repo privat) atau VPS.
-- GitHub menonaktifkan jadwal di repo publik yang tidak ada aktivitas 60 hari. Karena bot commit data tiap jam, ini seharusnya tidak terjadi; kalau terjadi, buka tab Actions dan klik **Enable workflow**.
+- GitHub menonaktifkan jadwal di repo publik yang tidak ada aktivitas 60 hari. Karena bot commit data tiap 10 menit, ini seharusnya tidak terjadi; kalau terjadi, buka tab Actions dan klik **Enable workflow**.
 - PnL memakai metode **harga rata-rata** dari transaksi yang tercatat sejak monitoring dimulai (`keep_days` hari). ⚠ berarti saldo wallet lebih besar dari yang tercatat dibeli, jadi PnL masih perkiraan. 📨 berarti wallet menerima token lewat transfer (modal = harga pasar saat diterima).
 - Dev/sniper/bundler dideteksi dari transaksi pembuatan token (maks. 15.000 transaksi ke belakang, dicari bertahap). Kalau token sudah terlalu tua, isi `dev:` di `config.yml`.
 - Swap yang nilainya tidak bisa dihitung dari aliran SOL/USDC/USDT/quote pair dinilai dengan harga pasar saat data diambil (ditandai `*`).
@@ -124,9 +124,9 @@ Struktur:
 
 | Path | Isi |
 |---|---|
-| `monitor/collect.py` | Pengumpul data per jam + pengaman kredit |
+| `monitor/collect.py` | Pengumpul data berkala + pengaman kredit |
 | `monitor/parser.py` | Mengubah transaksi menjadi buy/sell/transfer |
 | `monitor/build.py` | PnL, cluster, fresh wallet → JSON untuk report |
 | `web/` | Report HTML (index.html, app.js, style.css, Chart.js) |
 | `data/` | Data hasil pengumpulan (di-commit otomatis oleh bot) |
-| `.github/workflows/monitor.yml` | Jadwal per jam + deploy ke Pages |
+| `.github/workflows/monitor.yml` | Jadwal tiap 10 menit + deploy ke Pages |

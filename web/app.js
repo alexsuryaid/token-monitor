@@ -92,7 +92,12 @@ function prepare(d) {
   let lastH = null, prevT = null;
   for (const s of d.snaps) {
     // bobot volume: angka DexScreener adalah 1 jam terakhir, snapshot bisa tiap 10 menit
-    s.w = prevT == null ? 1 : Math.min(3600, s.t - prevT) / 3600;
+    // celah > 1 jam (jadwal terlewat) diisi dari angka 6 jam / 24 jam DexScreener
+    const gap = prevT == null ? 3600 : s.t - prevT;
+    s.gap = gap;
+    const pick = (v1, v6, v24) => gap <= 3900 || v6 == null ? (v1 || 0) * Math.min(gap, 3600) / 3600
+      : gap <= 6 * 3600 + 300 || v24 == null ? v6 * Math.min(gap, 6 * 3600) / (6 * 3600) : v24 * Math.min(gap, 86400) / 86400;
+    s.vw = pick(s.v, s.v6, s.v24); s.nbw = pick(s.nb, s.nb6, s.nb24); s.nsw = pick(s.ns, s.ns6, s.ns24);
     prevT = s.t;
     if (s.h != null) lastH = s.h; else s.h = lastH;
     s.balMap = {};
@@ -130,9 +135,10 @@ function computePeriod(d) {
   const supply = s1.sup || s0.sup || 1;
   const inSnaps = d.snaps.filter(s => s.t > t0 && s.t <= t1 + 60);
   const r = { t0, t1, s0, s1, supply, inSnaps };
-  r.vol = inSnaps.reduce((a, s) => a + (s.v || 0) * s.w, 0);
-  r.nb = Math.round(inSnaps.reduce((a, s) => a + (s.nb || 0) * s.w, 0));
-  r.ns = Math.round(inSnaps.reduce((a, s) => a + (s.ns || 0) * s.w, 0));
+  r.vol = inSnaps.reduce((a, s) => a + s.vw, 0);
+  r.nb = Math.round(inSnaps.reduce((a, s) => a + s.nbw, 0));
+  r.ns = Math.round(inSnaps.reduce((a, s) => a + s.nsw, 0));
+  r.gaps = inSnaps.filter(s => s.gap > 25 * 60);
   r.cov = inSnaps.reduce((a, s) => { const c = s.cov || {}; a.sigs += c.sigs || 0; a.f += (c.fetched || 0); a.sampled = a.sampled || c.sampled; return a; }, { sigs: 0, f: 0, sampled: false });
   // swap (sampel) di periode
   const ev = d.ev.filter(e => e[0] > t0 && e[0] <= t1 + 3600 && e[0] <= t1 + 59 * 60);
@@ -414,6 +420,7 @@ async function renderOverview(view) {
     });
     return { label: sr.label, data, borderColor: COLORS[i % 8], backgroundColor: COLORS[i % 8], borderDash: i >= 8 ? [6, 4] : undefined, spanGaps: true };
   });
+
   lineChart("ovPrice", ds, { yFmt: v => nf(v, 0), legend: "ovLegend", x: any ? [any.r.s0.t * 1000, any.r.t1 * 1000] : null });
 }
 
@@ -487,6 +494,7 @@ async function renderToken(view, mint) {
   h += `<div class="grid2"><section class="card"><h2>Cluster wallet</h2><p class="sub">Dikelompokkan dari sumber dana SOL yang sama, didanai holder lain, saling transfer token, menerima dari pengirim sama, atau dibelikan wallet lain. Funder yang mirip exchange (≥ 1000 transaksi) diabaikan.</p>${clusterTable(d, r)}</section>
         <section class="card"><h2>Fresh wallet</h2><p class="sub">Wallet berumur &lt; 24 jam saat beli, total beli ≥ ${usd(S.index.settings.fresh_min_usd)} di periode ini.</p>${freshTable(d, r)}</section></div>`;
   h += `<section class="card"><h2>Kualitas data per snapshot</h2><p class="sub">Kalau transaksi baru lebih banyak dari jatah kredit, transaksi diambil sebagian secara merata (sampling). Volume & jumlah buy/sell tetap lengkap dari DexScreener; saldo holder selalu akurat.</p><div class="chart" style="height:180px"><canvas id="cCov"></canvas></div>
+        ${r.gaps.length ? `<p class="sub">⚠ ${r.gaps.length} celah jadwal di periode ini (GitHub tidak menjalankan workflow tepat waktu), total ${nf(r.gaps.reduce((a, s) => a + s.gap, 0) / 3600, 1)} jam. Transaksi di celah tetap diambil saat jalan berikutnya; garis grafik diputus di celah. Volume celah diisi dari angka 6 jam/24 jam DexScreener.</p>` : ""}
         ${r.inSnaps.filter(s => s.notes).map(s => `<p class="sub">${tfmt(s.t)}: ${esc(s.notes.join("; "))}</p>`).join("")}</section>`;
   view.innerHTML = h;
   view.querySelectorAll("[data-copy]").forEach(e => e.onclick = () => navigator.clipboard && navigator.clipboard.writeText(e.dataset.copy));
@@ -589,12 +597,21 @@ function baseOpts(yFmt) {
     elements: { point: { radius: 0, hoverRadius: 4 }, line: { borderWidth: 2, tension: 0.15 } },
   };
 }
+// sisipkan titik kosong di celah > 25 menit supaya garis putus (jadwal terlewat terlihat jelas)
+function withGaps(points) {
+  const out = [];
+  for (let i = 0; i < points.length; i++) {
+    if (i && points[i].x - points[i - 1].x > 25 * 60 * 1000) out.push({ x: (points[i].x + points[i - 1].x) / 2, y: null });
+    out.push(points[i]);
+  }
+  return out;
+}
 function lineChart(id, datasets, { yFmt = v => v, legend = null, stacked = false, x: opts_x = null } = {}) {
   const el = document.getElementById(id);
   if (!el || !window.Chart) return null;
   const opts = baseOpts(yFmt);
   if (stacked) { opts.scales.y.stacked = true; }
-  datasets.forEach(ds => { ds.fill = stacked ? (ds.fill ?? "stack") : false; ds.pointRadius = 0; });
+  datasets.forEach(ds => { ds.fill = stacked ? (ds.fill ?? "stack") : false; ds.pointRadius = 0; if (!ds.keepSpan) { ds.data = withGaps(ds.data); ds.spanGaps = false; } });
   if (opts_x) { opts.scales.x.min = opts_x[0]; opts.scales.x.max = opts_x[1]; }
   const ch = new Chart(el, { type: "line", data: { datasets }, options: opts });
   S.charts.push(ch);

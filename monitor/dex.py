@@ -63,6 +63,13 @@ def summarize(mint, pairs):
         "buys1h": sum(((p.get("txns") or {}).get("h1") or {}).get("buys") or 0 for p in pairs),
         "sells1h": sum(((p.get("txns") or {}).get("h1") or {}).get("sells") or 0 for p in pairs),
         "pc1h": (main.get("priceChange") or {}).get("h1"),
+        # dipakai untuk mengisi celah kalau ada jadwal yang terlewat
+        "vol6h": sum((p.get("volume") or {}).get("h6") or 0 for p in pairs),
+        "vol24h": sum((p.get("volume") or {}).get("h24") or 0 for p in pairs),
+        "buys6h": sum(((p.get("txns") or {}).get("h6") or {}).get("buys") or 0 for p in pairs),
+        "sells6h": sum(((p.get("txns") or {}).get("h6") or {}).get("sells") or 0 for p in pairs),
+        "buys24h": sum(((p.get("txns") or {}).get("h24") or {}).get("buys") or 0 for p in pairs),
+        "sells24h": sum(((p.get("txns") or {}).get("h24") or {}).get("sells") or 0 for p in pairs),
     }
     quote_prices = {}
     for p in pairs:

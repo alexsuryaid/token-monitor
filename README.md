@@ -61,6 +61,27 @@ Halaman me-refresh data sendiri tiap 5 menit kalau dibiarkan terbuka.
 
 ---
 
+## Supaya jadwal 10 menit tidak bolong (disarankan)
+
+Jadwal bawaan GitHub (`schedule`) sering terlambat atau dilewati, bahkan bisa berjam-jam. Pemicu dari luar jauh lebih tepat waktu:
+
+1. **Buat token GitHub khusus** di https://github.com/settings/personal-access-tokens/new
+   - Token name: `token-monitor-trigger`, Expiration: 1 tahun (atau sesuai keinginan)
+   - Repository access: **Only select repositories** → `token-monitor`
+   - Permissions → Repository permissions → **Actions: Read and write**
+   - Generate token, lalu salin (hanya tampil sekali). Jangan dibagikan ke siapa pun.
+2. **Daftar gratis di https://cron-job.org**, lalu **Create cronjob**:
+   - URL: `https://api.github.com/repos/<username>/token-monitor/actions/workflows/monitor.yml/dispatches`
+   - Execution schedule: **Every 10 minutes**
+   - Tab **Advanced**: Request method **POST**; Headers:
+     - `Authorization` = `Bearer <token dari langkah 1>`
+     - `Accept` = `application/vnd.github+json`
+     - `X-GitHub-Api-Version` = `2022-11-28`
+   - Request body: `{"ref":"main"}`
+   - Save. Respons sukses dari GitHub adalah **204**.
+
+Jadwal bawaan GitHub tetap aktif sebagai cadangan. Kalau dua pemicu datang bersamaan, GitHub hanya menjalankan satu (yang lain menunggu/dibatalkan), jadi kredit Helius tidak dobel.
+
 ## Cara kerja
 
 ```

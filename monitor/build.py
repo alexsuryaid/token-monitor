@@ -242,7 +242,9 @@ def build_token(mint, settings, wallets_db, now):
     for s in snaps:
         snap_rows.append({
             "t": s["t"], "p": s.get("price"), "mc": s.get("mc"), "liq": s.get("liq"), "v": s.get("vol1h"),
-            "nb": s.get("buys1h"), "ns": s.get("sells1h"), "sup": s.get("supply"), "h": s.get("holders"),
+            "nb": s.get("buys1h"), "ns": s.get("sells1h"),
+            "v6": s.get("vol6h"), "v24": s.get("vol24h"), "nb6": s.get("buys6h"), "ns6": s.get("sells6h"),
+            "nb24": s.get("buys24h"), "ns24": s.get("sells24h"), "sup": s.get("supply"), "h": s.get("holders"),
             "top": [[W(w), a] for w, a in s.get("top") or []],
             "lp": sum(a for _, a in s.get("lp") or []),
             "bal": {str(W(w)): a for w, a in (s.get("bal") or {}).items() if a > 0},

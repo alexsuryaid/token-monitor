@@ -735,20 +735,8 @@ function setupControls() {
   document.querySelectorAll("#presets button").forEach(b => b.onclick = () => {
     S.hours = +b.dataset.h; S.range = null;
     document.querySelectorAll("#presets button").forEach(x => x.classList.toggle("on", x === b));
-    document.getElementById("customH").value = "";
     saveState(); render();
   });
-  document.getElementById("applyRange").onclick = () => {
-    const h = +document.getElementById("customH").value;
-    const f = document.getElementById("from").value, t = document.getElementById("to").value;
-    if (f) {
-      const from = Date.parse(f) / 1000, to = t ? Date.parse(t) / 1000 : Date.now() / 1000;
-      if (to > from) { S.range = { from, to }; }
-    } else if (h > 0) { S.hours = h; S.range = null; }
-    document.querySelectorAll("#presets button").forEach(x => x.classList.toggle("on", !S.range && +x.dataset.h === S.hours));
-    saveState(); render();
-  };
-  document.getElementById("customH").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("applyRange").click(); });
   document.getElementById("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.tab; saveState(); render(); } };
   document.getElementById("modalClose").onclick = () => document.getElementById("modal").hidden = true;
   document.getElementById("modal").onclick = e => { if (e.target.id === "modal") e.currentTarget.hidden = true; };
@@ -767,8 +755,9 @@ function saveState() {
 function readState() {
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.get("tab")) S.tab = q.get("tab");
-  if (q.get("h")) S.hours = +q.get("h");
-  if (q.get("from")) S.range = { from: +q.get("from"), to: +q.get("to") || Date.now() / 1000 };
+  const presets = [...document.querySelectorAll("#presets button")].map(x => +x.dataset.h);
+  if (q.get("h") && presets.includes(+q.get("h"))) S.hours = +q.get("h");
+  S.range = null;
   document.querySelectorAll("#presets button").forEach(x => x.classList.toggle("on", !S.range && +x.dataset.h === S.hours));
 }
 

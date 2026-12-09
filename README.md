@@ -6,7 +6,7 @@ Isi report:
 
 - **Overview**: semua token dalam satu tabel (harga, MC, likuiditas, volume, buy/sell, net flow, holder, konsentrasi top 20, sinyal) + gabungan alert + grafik perbandingan harga.
 - **Tab per token**:
-  - Pilihan periode **1 jam, 6 jam, 12 jam, 24 jam, 3 hari, 7 hari, custom N jam, atau tanggal dari–sampai**. Semua angka dihitung ulang langsung di browser.
+  - Pilihan periode **1 jam, 3 jam, 6 jam, 12 jam, 24 jam, 3 hari, 7 hari**. Semua angka dihitung ulang langsung di browser.
   - KPI: harga, MC, likuiditas (dan perubahannya), volume & jumlah buy/sell (DexScreener), net flow, pembeli/penjual unik, holder, top 10/top 20.
   - **Sinyal** akumulasi/distribusi (net flow 50%, pembeli vs penjual unik 20%, arah transaksi menengah+whale 30%, plus sedikit bobot perubahan holder).
   - **Grafik kepemilikan top 20 dari jam ke jam**: per holder (garis), stacked, atau total top 10/top 20.
